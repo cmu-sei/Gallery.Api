@@ -63,7 +63,7 @@ public class SystemRoleEntityConfiguration : IEntityTypeConfiguration<SystemRole
                     SystemPermission.CreateExhibits,
                     SystemPermission.ManageExhibits
                 ],
-                Description = "Can create and manage their own Exhibit Templates and Exhibits."
+                Description = "Can create Collections and Exhibits, view all Collections and Exhibits, and manage all Exhibits."
             },
             new SystemRoleEntity
             {
@@ -74,7 +74,7 @@ public class SystemRoleEntityConfiguration : IEntityTypeConfiguration<SystemRole
                 Permissions = Enum.GetValues<SystemPermission>()
                     .Where(x => x.ToString().StartsWith("View"))
                     .ToList(),
-                Description = "Can View all Exhibit Templates and Exhibits, but cannot make any changes."
+                Description = "Can view all Collections and Exhibits, but cannot make any changes."
             }
         );
     }
