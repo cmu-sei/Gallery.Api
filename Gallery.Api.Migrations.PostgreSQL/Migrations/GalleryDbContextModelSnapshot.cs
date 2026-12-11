@@ -649,7 +649,7 @@ namespace Gallery.Api.Migrations.PostgreSQL.Migrations
                         {
                             Id = new Guid("1da3027e-725d-4753-9455-a836ed9bdb1e"),
                             AllPermissions = false,
-                            Description = "Can View all Exhibit Templates and Exhibits, but cannot make any changes.",
+                            Description = "Can view all Collections and Exhibits, but cannot make any changes.",
                             Immutable = false,
                             Name = "Observer",
                             Permissions = new[] { 1, 5, 8, 10, 12 }
