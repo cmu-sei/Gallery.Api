@@ -32,20 +32,18 @@ public sealed class DatabaseFixture : IAsyncLifetime, ITestDatabaseSessionSource
         CreateServices = GalleryContextFactory.CreateServices
     });
 
-    /// <summary>
-    /// The host's own database, for <c>Program.Main</c>'s <c>InitializeDatabase</c>. Lazy, and blocking
-    /// only inside <c>ConfigureWebHost</c>, which runs when the first test uses the host, so tests that
-    /// need no database still run without Docker. Never dropped: the container goes at the end.
-    /// </summary>
-    private static readonly Lazy<Task<ITestDatabaseSession<GalleryDbContext>>> _host =
-        new(() => _database.BeginSessionAsync());
-
-    public static ITestDatabaseSession<GalleryDbContext> HostDatabase() => _host.Value.GetAwaiter().GetResult();
-
     /// <summary>Nothing to do here: the container starts on the first request for a session.</summary>
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     public Task<ITestDatabaseSession<GalleryDbContext>> BeginSessionAsync() => _database.BeginSessionAsync();
 
     public ValueTask DisposeAsync() => _database.DisposeAsync();
+
+    /// <summary>
+    /// The host's own database, for <c>Program.Main</c>'s <c>InitializeDatabase</c>, cloned from the migrated
+    /// template. Created on first call and blocking, inside <c>ConfigureWebHost</c>, which runs when the
+    /// first test uses the host, so tests that need no database still run without Docker. Never dropped:
+    /// the container goes at the end.
+    /// </summary>
+    public static ITestDatabaseSession<GalleryDbContext> HostSession() => _database.HostSession();
 }
