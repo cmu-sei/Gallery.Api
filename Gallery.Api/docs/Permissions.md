@@ -19,8 +19,8 @@ Permissions can be applied to Users by grouping them into Roles. There are two t
 - System Roles - Each User can have a System Role applied to them that gives global Permissions across all of Gallery. The three default System Roles are:
 
   - Administrator - Has all Permissions within the system.
-  - Content Developer - Has the `CreateCollections`, `CreateExhibits` and `ManageExhibits` Permissions. Users in this Role can create and manage their own Collections and Exhibits, but not affect any global settings or other User's Collections and Exhibits.
-  - Observer - Has the `ViewCollections` and `ViewExhibits` Permissions.  Users in this role can view all Collections and Exhibits, but cannot make any changes.
+  - Content Developer - Has the `ViewCollections`, `ViewExhibits`, `CreateCollections`, `CreateExhibits`, and `ManageExhibits` Permissions, plus `ViewRoles` and `ViewGroups`. These are global Permissions, so Users in this Role can create Collections and Exhibits, view every Collection and Exhibit, and manage and advance any Exhibit, not only their own. The Role doesn't include `EditCollections` or `ManageCollections`, so changing another User's Collection takes a Collection Role. They can't change global settings.
+  - Observer - Has every View Permission, such as `ViewCollections` and `ViewExhibits`. Users in this role can view all Collections and Exhibits, but cannot make any changes.
 
   Custom System Roles can be created by Users with the `ManageRoles` Permission that include whatever Permissions are desired for that Role. This can be done in the Roles section of the Administration area.
 
