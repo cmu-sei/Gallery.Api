@@ -63,7 +63,7 @@ public class SystemRoleEntityConfiguration : IEntityTypeConfiguration<SystemRole
                     SystemPermission.CreateExhibits,
                     SystemPermission.ManageExhibits
                 ],
-                Description = "Can create and manage their own Exhibit Templates and Exhibits."
+                Description = "Can create Collections and Exhibits, view all Collections and Exhibits, and manage all Exhibits."
             },
             new SystemRoleEntity
             {
