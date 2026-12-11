@@ -22,6 +22,8 @@ Permissions can be applied to Users by grouping them into Roles. There are two t
   - Content Developer - Has the `ViewCollections`, `ViewExhibits`, `CreateCollections`, `CreateExhibits`, and `ManageExhibits` Permissions, plus `ViewRoles` and `ViewGroups`. These are global Permissions, so Users in this Role can create Collections and Exhibits, view every Collection and Exhibit, and manage and advance any Exhibit, not only their own. The Role doesn't include `EditCollections` or `ManageCollections`, so changing another User's Collection takes a Collection Role. They can't change global settings.
   - Observer - Has every View Permission, such as `ViewCollections` and `ViewExhibits`. Users in this role can view all Collections and Exhibits, but cannot make any changes.
 
+  These are the seeded defaults. Users with the `ManageRoles` Permission can change the Permissions of the Content Developer and Observer Roles.
+
   Custom System Roles can be created by Users with the `ManageRoles` Permission that include whatever Permissions are desired for that Role. This can be done in the Roles section of the Administration area.
 
 A User can be assigned a Role in the Users section of the Administration area.
