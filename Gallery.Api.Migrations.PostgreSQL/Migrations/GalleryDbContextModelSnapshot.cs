@@ -20,7 +20,7 @@ namespace Gallery.Api.Migrations.PostgreSQL.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "uuid-ossp");
@@ -640,7 +640,7 @@ namespace Gallery.Api.Migrations.PostgreSQL.Migrations
                         {
                             Id = new Guid("d80b73c3-95d7-4468-8650-c62bbd082507"),
                             AllPermissions = false,
-                            Description = "Can create and manage their own Exhibit Templates and Exhibits.",
+                            Description = "Can create Collections and Exhibits, view all Collections and Exhibits, and manage all Exhibits.",
                             Immutable = false,
                             Name = "Content Developer",
                             Permissions = new[] { 1, 5, 10, 12, 0, 4, 7 }
@@ -649,7 +649,7 @@ namespace Gallery.Api.Migrations.PostgreSQL.Migrations
                         {
                             Id = new Guid("1da3027e-725d-4753-9455-a836ed9bdb1e"),
                             AllPermissions = false,
-                            Description = "Can View all Exhibit Templates and Exhibits, but cannot make any changes.",
+                            Description = "Can view all Collections and Exhibits, but cannot make any changes.",
                             Immutable = false,
                             Name = "Observer",
                             Permissions = new[] { 1, 5, 8, 10, 12 }
