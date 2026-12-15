@@ -17,8 +17,14 @@ namespace Gallery.Api.Tests.Support;
 /// <summary>The authorization stack wired as production wires it, for testing handlers directly.</summary>
 public static class AuthorizationHarness
 {
-    /// <summary>The framework authorization service with the app's handlers registered.</summary>
-    public static IAuthorizationService CreateFrameworkAuthorizationService()
+    /// <summary>
+    /// The framework authorization service with the app's handlers registered, built once and shared by every
+    /// caller: the framework service and the handlers keep no state between calls, and production registers the
+    /// handlers as singletons too.
+    /// </summary>
+    public static IAuthorizationService FrameworkAuthorizationService => SharedFrameworkAuthorizationService.Value;
+
+    private static readonly Lazy<IAuthorizationService> SharedFrameworkAuthorizationService = new(() =>
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -29,7 +35,7 @@ public static class AuthorizationHarness
         services.AddSingleton<IAuthorizationHandler, TeamPermissionHandler>();
 
         return services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
-    }
+    });
 
     /// <summary>
     /// The app's <see cref="IGalleryAuthorizationService"/> for <paramref name="user"/>, over the real
@@ -37,7 +43,7 @@ public static class AuthorizationHarness
     /// </summary>
     public static IGalleryAuthorizationService CreateGalleryAuthorizationService(ClaimsPrincipal user, GalleryDbContext db)
     {
-        var framework = CreateFrameworkAuthorizationService();
+        var framework = FrameworkAuthorizationService;
         var accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } };
 
         return new AuthorizationService(framework, new IdentityResolver(accessor, framework), db);

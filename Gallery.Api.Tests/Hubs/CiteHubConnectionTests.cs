@@ -5,7 +5,6 @@ using System.Net;
 using Gallery.Api.Data.Enumerations;
 using Gallery.Api.Hubs;
 using Gallery.Api.Tests.Support;
-using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 
 namespace Gallery.Api.Tests.Hubs;
@@ -56,28 +55,6 @@ public class CiteHubConnectionTests(DatabaseFixture fixture, GalleryAppFactory f
     /// Under long polling a hub invocation runs outside any request, where no X-Test-Session header names the
     /// test's database; a WebSocket keeps the connection's own request, headers included, for every invocation.
     /// </remarks>
-    private HubConnection Connection(TestActor actor)
-    {
-        var session = Client().DefaultRequestHeaders.GetValues(TestDatabaseScope.HeaderName).Single();
-
-        return new HubConnectionBuilder()
-            .WithUrl($"http://localhost{HubPath}", options =>
-            {
-                options.Transports = HttpTransportType.WebSockets;
-                options.SkipNegotiation = true;
-                options.WebSocketFactory = async (context, ct) =>
-                {
-                    var client = Factory.Server.CreateWebSocketClient();
-                    client.ConfigureRequest = request =>
-                    {
-                        request.Headers[TestAuthHandler.UserHeader] = actor.Id.ToString();
-                        request.Headers[TestAuthHandler.NameHeader] = actor.Name;
-                        request.Headers[TestDatabaseScope.HeaderName] = session;
-                    };
-
-                    return await client.ConnectAsync(context.Uri, ct);
-                };
-            })
-            .Build();
-    }
+    private HubConnection Connection(TestActor actor) =>
+        HubConnectionFor(HubPath, (TestAuthHandler.UserHeader, actor.Id.ToString()), (TestAuthHandler.NameHeader, actor.Name));
 }

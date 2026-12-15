@@ -62,7 +62,7 @@ public class HttpHarnessTests(DatabaseFixture fixture, GalleryAppFactory factory
     {
         await AssertStatus(HttpStatusCode.Created, await RootClient.PostAsJsonAsync("api/system-roles", new { name = SharedName }, Ct));
 
-        await using var host = DatabaseFixture.HostDatabase().CreateContext();
+        await using var host = DatabaseFixture.HostSession().CreateContext();
         Assert.False(await host.SystemRoles.AnyAsync(x => x.Name == SharedName, Ct));
     }
 
