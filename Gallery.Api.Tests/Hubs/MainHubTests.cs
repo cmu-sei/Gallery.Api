@@ -304,11 +304,26 @@ public class MainHubTests(DatabaseFixture fixture) : DatabaseTestBase(fixture)
         Assert.Equal(expected.Order(), harness.LeftGroups.Order());
     }
 
+    /// <summary>The providers <see cref="Hub"/> built, disposed with the test.</summary>
+    private readonly List<ServiceProvider> _providers = [];
+
+    public override async ValueTask DisposeAsync()
+    {
+        // Before the base drops the database the providers' contexts were made over.
+        foreach (var provider in _providers)
+        {
+            await provider.DisposeAsync();
+        }
+
+        await base.DisposeAsync();
+    }
+
     private (MainHub Hub, HubHarness Harness) Hub(ClaimsPrincipal principal)
     {
         var services = new ServiceCollection();
         services.AddScoped<GalleryDbContext>(_ => NewContext());
         var provider = services.BuildServiceProvider();
+        _providers.Add(provider);
 
         var harness = new HubHarness(Guid.Parse(principal.FindFirst("sub").Value), principal);
         var hub = new MainHub(
