@@ -34,7 +34,7 @@ namespace Gallery.Api.Controllers
         /// </summary>
         /// <remarks>
         /// Returns every Collection to a caller with the ViewCollections permission. Anyone else gets the ones they
-        /// can view and the ones holding an Exhibit they can view.
+        /// can view, and only the id and name of the others that hold an Exhibit they can view.
         /// </remarks>
         /// <param name="ct"></param>
         /// <returns></returns>

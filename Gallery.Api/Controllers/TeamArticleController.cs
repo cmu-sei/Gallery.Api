@@ -81,7 +81,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the TeamArticle with the id specified
         /// <para />
-        /// Accessible to a member of the Team, to an observer in its Exhibit, to anyone who can edit or manage its Exhibit, and to anyone with the ViewExhibits permission
+        /// Accessible to a member of the Team, to a member of another Team in its Exhibit who is marked as an observer, to anyone with EditExhibit or ManageExhibit on its Exhibit, and to anyone with the ViewExhibits permission. The Observer Role on the Exhibit is not enough.
         /// </remarks>
         /// <param name="id">The id of the TeamArticle</param>
         /// <param name="ct"></param>

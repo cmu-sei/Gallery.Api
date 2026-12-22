@@ -67,13 +67,15 @@ namespace Gallery.Api.Services
             else
             {
                 // the ones the user can view, and the ones holding an exhibit they can view, so that exhibit can be found
+                var canViewAllExhibits = _authorizationService.GetSystemPermissions().Contains(SystemPermission.ViewExhibits);
                 var collectionIds = _authorizationService.GetCollectionPermissions()
                     .Where(x => x.Permissions.Contains(CollectionPermission.ViewCollection))
                     .Select(x => x.CollectionId)
                     .ToList();
                 var exhibitIds = _authorizationService.GetViewableExhibitIds();
                 collections = await _context.Collections
-                    .Where(c => collectionIds.Contains(c.Id) || _context.Exhibits.Any(e => e.CollectionId == c.Id && exhibitIds.Contains(e.Id)))
+                    .Where(c => collectionIds.Contains(c.Id) || _context.Exhibits.Any(e => e.CollectionId == c.Id && (canViewAllExhibits || exhibitIds.Contains(e.Id))))
+                    .Select(c => collectionIds.Contains(c.Id) ? c : new CollectionEntity { Id = c.Id, Name = c.Name })
                     .ToListAsync(ct);
             }
 

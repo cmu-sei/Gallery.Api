@@ -49,6 +49,21 @@ public class CollectionControllerTests(DatabaseFixture fixture, GalleryAppFactor
         Assert.Equal(["ViewCollection"], listed.CollectionPermissions);
     }
 
+    /// <summary>ViewExhibits lists every exhibit, so it lists the collections they are found through, and no empty one.</summary>
+    [Fact]
+    public async Task GetAll_names_the_collection_of_every_exhibit_to_a_caller_holding_only_ViewExhibits()
+    {
+        var collection = await SeedCollection("Holds an exhibit");
+        await SeedCollection("Empty");
+        await Seed(TestData.Exhibit(collection.Id));
+        var actor = await Actor().WithSystemPermissions(SystemPermission.ViewExhibits).SeedAsync();
+
+        var collections = await ReadAsync<List<Collection>>(await Client(actor).GetAsync("api/collections", Ct));
+
+        var listed = Assert.Single(collections);
+        Assert.Equal((collection.Id, "Holds an exhibit"), (listed.Id, listed.Name));
+    }
+
     /// <summary>A request with no identity is answered with a 401; the anonymous client is the case under test.</summary>
     [Fact]
     public async Task GetAll_without_an_identity_is_unauthorized()

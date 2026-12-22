@@ -74,6 +74,8 @@ public class ContentDeveloperRoleTests(DatabaseFixture fixture, GalleryAppFactor
     public async Task Lists_the_collection_of_an_exhibit_they_manage()
     {
         var collection = TestData.Collection("Theirs");
+        collection.Description = "Private notes";
+        collection.CreatedBy = Guid.NewGuid();
         var exhibit = TestData.Exhibit(collection.Id);
         await Seed(collection);
         await Seed(exhibit, TestData.Exhibit(collection.Id, "Not shared"));
@@ -86,7 +88,10 @@ public class ContentDeveloperRoleTests(DatabaseFixture fixture, GalleryAppFactor
 
         var listed = Assert.Single(collections);
         Assert.Equal(collection.Id, listed.Id);
-        Assert.DoesNotContain("ViewCollection", listed.CollectionPermissions);
+        Assert.Equal("Theirs", listed.Name);
+        Assert.Null(listed.Description);
+        Assert.Equal(Guid.Empty, listed.CreatedBy);
+        Assert.DoesNotContain(listed.CollectionPermissions, x => x.Contains("ViewCollection"));
         Assert.Equal(exhibit.Id, Assert.Single(exhibits).Id);
         await AssertStatus(HttpStatusCode.Forbidden, await client.GetAsync($"api/collections/{collection.Id}", Ct));
     }

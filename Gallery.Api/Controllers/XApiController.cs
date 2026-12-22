@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
@@ -199,7 +200,7 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "observedExhibitWall")]
         public async Task<IActionResult> ObservedExhibitWall(Guid exhibitId, Guid teamId, CancellationToken ct)
         {
-            var team = await GetReadableTeamAsync(exhibitId, teamId, ct);
+            var team = await GetObservableTeamAsync(exhibitId, teamId, ct);
             var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
             if (exhibit == null)
                 throw new EntityNotFoundException<Exhibit>();
@@ -229,7 +230,7 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "observedExhibitArchive")]
         public async Task<IActionResult> ObservedExhibitArchive(Guid exhibitId, Guid teamId, CancellationToken ct)
         {
-            var team = await GetReadableTeamAsync(exhibitId, teamId, ct);
+            var team = await GetObservableTeamAsync(exhibitId, teamId, ct);
             var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
             if (exhibit == null)
                 throw new EntityNotFoundException<Exhibit>();
@@ -264,10 +265,14 @@ namespace Gallery.Api.Controllers
             return article;
         }
 
-        /// <summary>Gets a team of the exhibit under the rule for reading one, which an observer passes for every team in their exhibit.</summary>
-        private async Task<Team> GetReadableTeamAsync(Guid exhibitId, Guid teamId, CancellationToken ct)
+        /// <summary>
+        /// Gets a team of the exhibit for a caller who watches it: a member, an observer in the exhibit, or a holder of
+        /// ViewExhibits. Editing the exhibit opens its teams, but doesn't record activity in them.
+        /// </summary>
+        private async Task<Team> GetObservableTeamAsync(Guid exhibitId, Guid teamId, CancellationToken ct)
         {
-            if (!await _authorizationService.AuthorizeAsync<Team>(teamId, [SystemPermission.ViewExhibits], [TeamPermission.ViewTeam], ct))
+            if (!await _authorizationService.AuthorizeAsync([SystemPermission.ViewExhibits], ct) &&
+                !_authorizationService.GetTeamPermissions(teamId).Any(x => x.Permissions.Contains(TeamPermission.ViewTeam)))
                 throw new ForbiddenException();
 
             var team = await _teamService.GetAsync(teamId, ct);
