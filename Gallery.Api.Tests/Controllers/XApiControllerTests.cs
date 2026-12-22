@@ -2,6 +2,7 @@
 // Released under a MIT (SEI)-style license. See LICENSE.md in the project root for license information.
 
 using System.Net;
+using Gallery.Api.Data.Enumerations;
 using Gallery.Api.Data.Models;
 using Gallery.Api.Tests.Support;
 
@@ -12,8 +13,8 @@ namespace Gallery.Api.Tests.Controllers;
 /// every statement is skipped and the routes answer 200 once the entities they name exist.
 /// </summary>
 /// <remarks>
-/// The routes check no permission beyond an identity, so the callers here are participants: the actor the
-/// UI sends these on behalf of.
+/// The viewed and previewed routes apply the rule for reading an exhibit, and the observed routes the rule
+/// for reading a team. Both are checked whether or not a record store is configured.
 /// </remarks>
 public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory factory) : ApiTestBase(fixture, factory)
 {
@@ -42,14 +43,92 @@ public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
         await AssertStatus(HttpStatusCode.OK, await Client(actor).GetAsync($"api/xapi/viewed/exhibit/{exhibit.Id}/archive", Ct));
     }
 
-    /// <summary>A participant of another exhibit records a view of this exhibit's wall.</summary>
+    /// <summary>
+    /// A near miss: every system permission but ViewExhibits, every permission on another exhibit of the
+    /// same collection, and an observer's place on a team there.
+    /// </summary>
+    [Theory]
+    [InlineData("viewed/exhibit/{exhibit}/wall")]
+    [InlineData("viewed/exhibit/{exhibit}/archive")]
+    [InlineData("viewed/exhibit/{exhibit}/card/{card}")]
+    [InlineData("viewed/exhibit/{exhibit}/article/{article}")]
+    [InlineData("previewed/exhibit/{exhibit}/article/{article}")]
+    [InlineData("observed/exhibit/{exhibit}/team/{team}/wall")]
+    [InlineData("observed/exhibit/{exhibit}/team/{team}/archive")]
+    public async Task Every_route_is_forbidden_for_an_exhibit_the_caller_cannot_see(string route)
+    {
+        var (exhibit, team, card, article) = await SeedExhibit();
+        var other = TestData.Exhibit(exhibit.CollectionId);
+        await Seed(other);
+        var actor = await Actor()
+            .WithSystemPermissions([.. Enum.GetValues<SystemPermission>().Except([SystemPermission.ViewExhibits])])
+            .OnExhibit(other, Enum.GetValues<ExhibitPermission>())
+            .OnNewTeam(other.Id, observer: true)
+            .SeedAsync();
+
+        await AssertProblem(HttpStatusCode.Forbidden,
+            await Client(actor).GetAsync(Route(route, exhibit, team, card, article), Ct));
+    }
+
+    /// <summary>An administrator is on no team of the exhibit, and holds exactly the permission to view it.</summary>
+    [Theory]
+    [InlineData("viewed/exhibit/{exhibit}/wall")]
+    [InlineData("viewed/exhibit/{exhibit}/archive")]
+    [InlineData("viewed/exhibit/{exhibit}/card/{card}")]
+    [InlineData("viewed/exhibit/{exhibit}/article/{article}")]
+    [InlineData("previewed/exhibit/{exhibit}/article/{article}")]
+    [InlineData("observed/exhibit/{exhibit}/team/{team}/wall")]
+    [InlineData("observed/exhibit/{exhibit}/team/{team}/archive")]
+    public async Task Every_route_is_answered_for_a_caller_on_no_team_holding_exactly_ViewExhibits(string route)
+    {
+        var (exhibit, team, card, article) = await SeedExhibit();
+        var actor = await Actor().WithSystemPermissions(SystemPermission.ViewExhibits).SeedAsync();
+
+        await AssertStatus(HttpStatusCode.OK,
+            await Client(actor).GetAsync(Route(route, exhibit, team, card, article), Ct));
+    }
+
     [Fact]
-    public async Task ViewedExhibitWall_is_answered_for_a_participant_only_of_another_exhibit()
+    public async Task ViewedExhibitWall_is_answered_for_an_exhibit_member_holding_exactly_ViewExhibit()
     {
         var (exhibit, _, _, _) = await SeedExhibit();
-        var actor = await Actor().OnNewTeam((await SeedExhibit()).Exhibit.Id).SeedAsync();
+        var actor = await Actor().OnExhibit(exhibit, [ExhibitPermission.ViewExhibit]).SeedAsync();
 
         await AssertStatus(HttpStatusCode.OK, await Client(actor).GetAsync($"api/xapi/viewed/exhibit/{exhibit.Id}/wall", Ct));
+    }
+
+    /// <summary>The caller can see both exhibits, so only the mismatch of the ids is under test.</summary>
+    [Theory]
+    [InlineData("viewed/exhibit/{exhibit}/card/{card}")]
+    [InlineData("viewed/exhibit/{exhibit}/article/{article}")]
+    [InlineData("previewed/exhibit/{exhibit}/article/{article}")]
+    [InlineData("observed/exhibit/{exhibit}/team/{team}/wall")]
+    [InlineData("observed/exhibit/{exhibit}/team/{team}/archive")]
+    public async Task An_entity_of_another_exhibit_is_not_found(string route)
+    {
+        var (exhibit, _, _, _) = await SeedExhibit();
+        var (_, team, card, article) = await SeedExhibit();
+
+        await AssertProblem(HttpStatusCode.NotFound,
+            await RootClient.GetAsync(Route(route, exhibit, team, card, article), Ct));
+    }
+
+    /// <summary>Two exhibits can share a collection, and an article posted during one is not shown in the other.</summary>
+    [Fact]
+    public async Task ViewedArticle_finds_an_article_posted_in_the_exhibit_but_not_from_another_of_its_collection()
+    {
+        var (exhibit, team, card, _) = await SeedExhibit();
+        var other = TestData.Exhibit(exhibit.CollectionId);
+        await Seed(other);
+        var posted = TestData.Article(exhibit.CollectionId, card.Id, exhibit.Id);
+        var postedElsewhere = TestData.Article(exhibit.CollectionId, card.Id, other.Id);
+        await Seed(posted, postedElsewhere);
+        var actor = await Actor().OnTeam(team).SeedAsync();
+
+        await AssertStatus(HttpStatusCode.OK,
+            await Client(actor).GetAsync($"api/xapi/viewed/exhibit/{exhibit.Id}/article/{posted.Id}", Ct));
+        await AssertProblem(HttpStatusCode.NotFound,
+            await Client(actor).GetAsync($"api/xapi/viewed/exhibit/{exhibit.Id}/article/{postedElsewhere.Id}", Ct));
     }
 
     [Fact]
@@ -82,20 +161,6 @@ public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
         var actor = await Actor().OnTeam(team).SeedAsync();
 
         await AssertStatus(HttpStatusCode.OK, await Client(actor).GetAsync($"api/xapi/viewed/exhibit/{exhibit.Id}/article/{article.Id}", Ct));
-    }
-
-    /// <summary>A caller on no team of the exhibit is answered with a 500 for a viewed or previewed article.</summary>
-    [Theory]
-    [InlineData("viewed")]
-    [InlineData("previewed")]
-    public async Task An_article_view_answers_a_caller_on_no_team_of_the_exhibit_with_a_server_error(string verb)
-    {
-        var (exhibit, _, _, article) = await SeedExhibit();
-
-        var problem = await AssertProblem(HttpStatusCode.InternalServerError,
-            await RootClient.GetAsync($"api/xapi/{verb}/exhibit/{exhibit.Id}/article/{article.Id}", Ct));
-
-        Assert.Equal("Object reference not set to an instance of an object.", problem.Detail);
     }
 
     /// <summary>An article with no card is answered with a 500 for a viewed or previewed article.</summary>
@@ -133,6 +198,18 @@ public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
         await AssertStatus(HttpStatusCode.OK, await Client(actor).GetAsync($"api/xapi/observed/exhibit/{exhibit.Id}/team/{team.Id}/wall", Ct));
     }
 
+    /// <summary>An observer on one team watches the others of the exhibit; a participant does not.</summary>
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.Forbidden)]
+    public async Task ObservedExhibitWall_of_a_sibling_team_is_answered_only_for_an_observer(bool observer, HttpStatusCode expected)
+    {
+        var (exhibit, team, _, _) = await SeedExhibit();
+        var actor = await Actor().OnNewTeam(exhibit.Id, observer).SeedAsync();
+
+        await AssertStatus(expected, await Client(actor).GetAsync($"api/xapi/observed/exhibit/{exhibit.Id}/team/{team.Id}/wall", Ct));
+    }
+
     [Fact]
     public async Task ObservedExhibitArchive_reports_an_unknown_team_as_not_found()
     {
@@ -141,6 +218,13 @@ public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
         await AssertProblem(HttpStatusCode.NotFound,
             await RootClient.GetAsync($"api/xapi/observed/exhibit/{exhibit.Id}/team/{Guid.NewGuid()}/archive", Ct));
     }
+
+    private static string Route(string route, ExhibitEntity exhibit, TeamEntity team, CardEntity card, ArticleEntity article) =>
+        "api/xapi/" + route
+            .Replace("{exhibit}", exhibit.Id.ToString())
+            .Replace("{team}", team.Id.ToString())
+            .Replace("{card}", card.Id.ToString())
+            .Replace("{article}", article.Id.ToString());
 
     private async Task<(ExhibitEntity Exhibit, TeamEntity Team, CardEntity Card, ArticleEntity Article)> SeedExhibit()
     {

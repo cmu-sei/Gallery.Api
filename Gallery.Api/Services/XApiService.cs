@@ -113,8 +113,10 @@ namespace Gallery.Api.Services
         {
             var verb = new Uri("http://id.tincanapi.com/verb/viewed");
 
-            var teamId = (_context.TeamUsers
-                .SingleOrDefault(tu => tu.UserId == _user.GetId() && tu.Team.ExhibitId == exhibit.Id)).TeamId;
+            // the caller need not be on a team in the exhibit
+            var teamUser = await _context.TeamUsers
+                .SingleOrDefaultAsync(tu => tu.UserId == _user.GetId() && tu.Team.ExhibitId == exhibit.Id, ct);
+            var teamId = teamUser?.TeamId ?? Guid.Empty;
 
             var activity = new Dictionary<String,String>();
             activity.Add("id", article.Id.ToString());
@@ -181,8 +183,10 @@ namespace Gallery.Api.Services
         {
             var verb = new Uri("http://id.tincanapi.com/verb/previewed");
 
-            var teamId = (_context.TeamUsers
-                .SingleOrDefault(tu => tu.UserId == _user.GetId() && tu.Team.ExhibitId == exhibit.Id)).TeamId;
+            // the caller need not be on a team in the exhibit
+            var teamUser = await _context.TeamUsers
+                .SingleOrDefaultAsync(tu => tu.UserId == _user.GetId() && tu.Team.ExhibitId == exhibit.Id, ct);
+            var teamId = teamUser?.TeamId ?? Guid.Empty;
 
             var activity = new Dictionary<String,String>();
             activity.Add("id", article.Id.ToString());
