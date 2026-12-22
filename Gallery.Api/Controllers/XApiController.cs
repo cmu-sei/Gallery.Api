@@ -6,8 +6,9 @@ using System.Collections.Generic;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Gallery.Api.Data.Enumerations;
+using Gallery.Api.Infrastructure.Authorization;
 using Gallery.Api.Infrastructure.Exceptions;
 using Gallery.Api.Services;
 using Gallery.Api.ViewModels;
@@ -23,7 +24,7 @@ namespace Gallery.Api.Controllers
         private readonly IExhibitService _exhibitService;
         private readonly ITeamService _teamService;
         private readonly IXApiService _xApiService;
-        private readonly IAuthorizationService _authorizationService;
+        private readonly IGalleryAuthorizationService _authorizationService;
 
         public XApiController(
             IArticleService articleService,
@@ -32,7 +33,7 @@ namespace Gallery.Api.Controllers
             IExhibitService exhibitService,
             ITeamService teamService,
             IXApiService xApiService,
-            IAuthorizationService authorizationService)
+            IGalleryAuthorizationService authorizationService)
         {
             _articleService = articleService;
             _cardService = cardService;
@@ -59,15 +60,14 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "viewedCard")]
         public async Task<IActionResult> ViewCard(Guid exhibitId, Guid cardId, CancellationToken ct)
         {
+            var exhibit = await GetReadableExhibitAsync(exhibitId, ct);
             var card = await _cardService.GetAsync(cardId, ct);
+            if (card.CollectionId != exhibit.CollectionId)
+                throw new EntityNotFoundException<Card>();
+
             var collection = await _collectionService.GetAsync(card.CollectionId, ct);
             if (collection == null)
                 throw new EntityNotFoundException<Collection>();
-
-            var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
-            if (exhibit == null)
-                throw new EntityNotFoundException<Exhibit>();
-
 
             if (!await _xApiService.CardViewedAsync(card, exhibit, collection, ct))
                 throw new Exception();
@@ -89,9 +89,7 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "viewedExhibitWall")]
         public async Task<IActionResult> ViewExhibitWall(Guid exhibitId, CancellationToken ct)
         {
-            var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
-            if (exhibit == null)
-                throw new EntityNotFoundException<Exhibit>();
+            var exhibit = await GetReadableExhibitAsync(exhibitId, ct);
 
             var collection = await _collectionService.GetAsync(exhibit.CollectionId, ct);
             if (collection == null)
@@ -118,9 +116,7 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "viewedExhibitArchive")]
         public async Task<IActionResult> ViewExhibitArchive(Guid exhibitId, CancellationToken ct)
         {
-            var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
-            if (exhibit == null)
-                throw new EntityNotFoundException<Exhibit>();
+            var exhibit = await GetReadableExhibitAsync(exhibitId, ct);
 
             var collection = await _collectionService.GetAsync(exhibit.CollectionId, ct);
             if (collection == null)
@@ -147,15 +143,12 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "viewedArticle")]
         public async Task<IActionResult> ViewArticle(Guid exhibitId, Guid articleId, CancellationToken ct)
         {
-            var article = await _articleService.GetAsync(articleId, ct);
+            var exhibit = await GetReadableExhibitAsync(exhibitId, ct);
+            var article = await GetExhibitArticleAsync(exhibit, articleId, ct);
             var card = await _cardService.GetAsync(article.CardId.Value, ct);
             var collection = await _collectionService.GetAsync(article.CollectionId, ct);
             if (collection == null)
                 throw new EntityNotFoundException<Collection>();
-
-            var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
-            if (exhibit == null)
-                throw new EntityNotFoundException<Exhibit>();
 
             if (!await _xApiService.ArticleViewedAsync(exhibit, article, card, collection, ct))
                 throw new Exception();
@@ -178,15 +171,12 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "previewedArticle")]
         public async Task<IActionResult> PreiewedArticle(Guid exhibitId, Guid articleId, CancellationToken ct)
         {
-            var article = await _articleService.GetAsync(articleId, ct);
+            var exhibit = await GetReadableExhibitAsync(exhibitId, ct);
+            var article = await GetExhibitArticleAsync(exhibit, articleId, ct);
             var card = await _cardService.GetAsync(article.CardId.Value, ct);
             var collection = await _collectionService.GetAsync(article.CollectionId, ct);
             if (collection == null)
                 throw new EntityNotFoundException<Collection>();
-
-            var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
-            if (exhibit == null)
-                throw new EntityNotFoundException<Exhibit>();
 
             if (!await _xApiService.ArticlePreviewedAsync(exhibit, article, card, collection, ct))
                 throw new Exception();
@@ -209,11 +199,11 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "observedExhibitWall")]
         public async Task<IActionResult> ObservedExhibitWall(Guid exhibitId, Guid teamId, CancellationToken ct)
         {
+            var team = await GetReadableTeamAsync(exhibitId, teamId, ct);
             var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
             if (exhibit == null)
                 throw new EntityNotFoundException<Exhibit>();
 
-            var team = await _teamService.GetAsync(teamId, ct);
             var collection = await _collectionService.GetAsync(exhibit.CollectionId, ct);
             if (collection == null)
                 throw new EntityNotFoundException<Collection>();
@@ -239,11 +229,11 @@ namespace Gallery.Api.Controllers
         [SwaggerOperation(OperationId = "observedExhibitArchive")]
         public async Task<IActionResult> ObservedExhibitArchive(Guid exhibitId, Guid teamId, CancellationToken ct)
         {
+            var team = await GetReadableTeamAsync(exhibitId, teamId, ct);
             var exhibit = await _exhibitService.GetAsync(exhibitId, false, ct);
             if (exhibit == null)
                 throw new EntityNotFoundException<Exhibit>();
 
-            var team = await _teamService.GetAsync(teamId, ct);
             var collection = await _collectionService.GetAsync(exhibit.CollectionId, ct);
             if (collection == null)
                 throw new EntityNotFoundException<Collection>();
@@ -254,6 +244,37 @@ namespace Gallery.Api.Controllers
             return Ok();
         }
 
+        /// <summary>Gets an exhibit under the rule for reading one, so a caller can only record activity in an exhibit they can open.</summary>
+        private async Task<Exhibit> GetReadableExhibitAsync(Guid exhibitId, CancellationToken ct)
+        {
+            var canView = await _authorizationService.AuthorizeAsync<Exhibit>(exhibitId, [SystemPermission.ViewExhibits], [ExhibitPermission.ViewExhibit], ct);
 
+            // without the permission, the service requires the caller to be on a team in the exhibit
+            return await _exhibitService.GetAsync(exhibitId, !canView, ct)
+                ?? throw new EntityNotFoundException<Exhibit>();
+        }
+
+        /// <summary>Gets an article that is shown in the exhibit: one from its collection that was not posted in another exhibit.</summary>
+        private async Task<Article> GetExhibitArticleAsync(Exhibit exhibit, Guid articleId, CancellationToken ct)
+        {
+            var article = await _articleService.GetAsync(articleId, ct);
+            if (article.CollectionId != exhibit.CollectionId || (article.ExhibitId != null && article.ExhibitId != exhibit.Id))
+                throw new EntityNotFoundException<Article>();
+
+            return article;
+        }
+
+        /// <summary>Gets a team of the exhibit under the rule for reading one, which an observer passes for every team in their exhibit.</summary>
+        private async Task<Team> GetReadableTeamAsync(Guid exhibitId, Guid teamId, CancellationToken ct)
+        {
+            if (!await _authorizationService.AuthorizeAsync<Team>(teamId, [SystemPermission.ViewExhibits], [TeamPermission.ViewTeam], ct))
+                throw new ForbiddenException();
+
+            var team = await _teamService.GetAsync(teamId, ct);
+            if (team.ExhibitId != exhibitId)
+                throw new EntityNotFoundException<Team>();
+
+            return team;
+        }
     }
 }
