@@ -47,7 +47,7 @@ namespace Gallery.Api.Controllers
             {
                 list = (List<User>)await _userService.GetAsync(true, ct);
             }
-            else if (await _authorizationService.AuthorizeAsync([SystemPermission.ViewCollections, SystemPermission.ViewExhibits], ct))
+            else if (await _authorizationService.AuthorizeAsync([SystemPermission.ViewCollections, SystemPermission.ViewExhibits, SystemPermission.CreateCollections, SystemPermission.CreateExhibits], ct))
             {
                 list = (List<User>)await _userService.GetAsync(false, ct);
             }

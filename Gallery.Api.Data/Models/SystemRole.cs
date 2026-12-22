@@ -55,15 +55,14 @@ public class SystemRoleEntityConfiguration : IEntityTypeConfiguration<SystemRole
                 AllPermissions = false,
                 Immutable = false,
                 Permissions = [
-                    SystemPermission.ViewCollections,
-                    SystemPermission.ViewExhibits,
-                    SystemPermission.ViewRoles,
-                    SystemPermission.ViewGroups,
+                    // a system permission covers every item, so only Create: the creator's own membership
+                    // gives the rest. Roles and groups are listed when adding members.
                     SystemPermission.CreateCollections,
                     SystemPermission.CreateExhibits,
-                    SystemPermission.ManageExhibits
+                    SystemPermission.ViewRoles,
+                    SystemPermission.ViewGroups
                 ],
-                Description = "Can create Collections and Exhibits, view all Collections and Exhibits, and manage all Exhibits."
+                Description = "Can create and manage their own Collections and Exhibits."
             },
             new SystemRoleEntity
             {

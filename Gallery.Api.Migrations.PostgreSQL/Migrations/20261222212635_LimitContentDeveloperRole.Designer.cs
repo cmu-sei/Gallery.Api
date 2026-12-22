@@ -15,8 +15,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Gallery.Api.Migrations.PostgreSQL.Migrations
 {
     [DbContext(typeof(GalleryDbContext))]
-    [Migration("20261211210718_UpdateObserverRoleDescription")]
-    partial class UpdateObserverRoleDescription
+    [Migration("20261222212635_LimitContentDeveloperRole")]
+    partial class LimitContentDeveloperRole
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -643,10 +643,10 @@ namespace Gallery.Api.Migrations.PostgreSQL.Migrations
                         {
                             Id = new Guid("d80b73c3-95d7-4468-8650-c62bbd082507"),
                             AllPermissions = false,
-                            Description = "Can create Collections and Exhibits, view all Collections and Exhibits, and manage all Exhibits.",
+                            Description = "Can create and manage their own Collections and Exhibits.",
                             Immutable = false,
                             Name = "Content Developer",
-                            Permissions = new[] { 1, 5, 10, 12, 0, 4, 7 }
+                            Permissions = new[] { 0, 4, 10, 12 }
                         },
                         new
                         {
