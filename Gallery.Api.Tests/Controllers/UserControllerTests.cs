@@ -28,25 +28,17 @@ public class UserControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
         Assert.Contains(users, x => x.Id == other.Id);
     }
 
-    /// <summary>A content view permission is enough to list users, for picking team members.</summary>
-    [Fact]
-    public async Task GetAll_returns_every_user_to_a_caller_holding_only_ViewExhibits()
+    /// <summary>Permission to view or create content is enough to list users, for picking team and content members.</summary>
+    [Theory]
+    [InlineData(SystemPermission.ViewCollections)]
+    [InlineData(SystemPermission.ViewExhibits)]
+    [InlineData(SystemPermission.CreateCollections)]
+    [InlineData(SystemPermission.CreateExhibits)]
+    public async Task GetAll_returns_every_user_to_a_caller_holding_only_a_content_permission(SystemPermission permission)
     {
         var other = TestData.User(name: "Listed");
         await Seed(other);
-        var actor = await Actor().WithSystemPermissions(SystemPermission.ViewExhibits).SeedAsync();
-
-        var users = await ReadAsync<List<User>>(await Client(actor).GetAsync("api/users", Ct));
-
-        Assert.Contains(users, x => x.Id == other.Id);
-    }
-
-    [Fact]
-    public async Task GetAll_returns_every_user_to_a_caller_holding_only_ViewCollections()
-    {
-        var other = TestData.User(name: "Listed");
-        await Seed(other);
-        var actor = await Actor().WithSystemPermissions(SystemPermission.ViewCollections).SeedAsync();
+        var actor = await Actor().WithSystemPermissions(permission).SeedAsync();
 
         var users = await ReadAsync<List<User>>(await Client(actor).GetAsync("api/users", Ct));
 
@@ -69,21 +61,6 @@ public class UserControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
     public async Task GetAll_without_an_identity_is_unauthorized()
     {
         await AssertStatus(HttpStatusCode.Unauthorized, await Client().GetAsync("api/users", Ct));
-    }
-
-    /// <summary>A creator adds members to their own collections and exhibits, so a Create permission is enough.</summary>
-    [Theory]
-    [InlineData(SystemPermission.CreateCollections)]
-    [InlineData(SystemPermission.CreateExhibits)]
-    public async Task GetAll_returns_every_user_to_a_caller_holding_only_a_Create_permission(SystemPermission permission)
-    {
-        var other = TestData.User(name: "Listed");
-        await Seed(other);
-        var actor = await Actor().WithSystemPermissions(permission).SeedAsync();
-
-        var users = await ReadAsync<List<User>>(await Client(actor).GetAsync("api/users", Ct));
-
-        Assert.Contains(users, x => x.Id == other.Id);
     }
 
     // ---- Get -----------------------------------------------------------------------------------
