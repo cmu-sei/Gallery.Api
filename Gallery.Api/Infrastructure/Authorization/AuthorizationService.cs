@@ -35,7 +35,8 @@ public interface IGalleryAuthorizationService
 
     /// <summary>
     /// A team-scoped check. A caller holding any of <paramref name="requiredSystemPermissions"/> passes for every
-    /// team, so an Administrator is not refused a team they are not on.
+    /// team, so an Administrator is not refused a team they are not on. For <see cref="TeamPermission.ViewTeam"/>,
+    /// so does one who can view the team's exhibit.
     /// </summary>
     Task<bool> AuthorizeAsync<T>(
         Guid? resourceId,
@@ -128,6 +129,17 @@ public class AuthorizationService(
             var teamPermissionResult = await authService.AuthorizeAsync(claimsPrincipal, null, teamPermissionRequirement);
 
             succeeded = teamPermissionResult.Succeeded;
+
+            // the exhibit's own routes already show all of its teams to whoever can view it
+            if (!succeeded && requiredTeamPermissions.Contains(TeamPermission.ViewTeam))
+            {
+                var exhibitId = await dbContext.Teams
+                    .Where(x => x.Id == resourceId.Value)
+                    .Select(x => x.ExhibitId)
+                    .SingleOrDefaultAsync(cancellationToken);
+                succeeded = exhibitId.HasValue &&
+                    await AuthorizeAsync<Exhibit>(exhibitId, [], [ExhibitPermission.ViewExhibit], cancellationToken);
+            }
         }
 
         return succeeded;

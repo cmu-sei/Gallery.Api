@@ -101,7 +101,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new TeamUser with the attributes specified
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="teamUser">The data to create the TeamUser with</param>
         /// <param name="ct"></param>
@@ -168,7 +168,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamUser with the specified id
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the TeamUser to delete</param>
         /// <param name="ct"></param>
@@ -192,7 +192,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamUser with the specified user ID and team ID
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="userId">ID of a user.</param>
         /// <param name="teamId">ID of a team.</param>

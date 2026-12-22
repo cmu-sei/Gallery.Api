@@ -70,7 +70,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the Team with the id specified
         /// <para />
-        /// Accessible to a SuperUser or a User that is a member of a Team within the specified Team
+        /// Requires the ViewExhibits permission, or ViewTeam on the Team
         /// </remarks>
         /// <param name="id">The id of the Team</param>
         /// <param name="ct"></param>
@@ -93,7 +93,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Team with the attributes specified
         /// <para />
-        /// Accessible only to a SuperUser or an Administrator
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="team">The data to create the Team with</param>
         /// <param name="ct"></param>
@@ -137,7 +137,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a Team with the specified id
         /// <para />
-        /// Accessible only to a SuperUser or a User on an Admin Team within the specified Team
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the Team to delete</param>
         /// <param name="ct"></param>

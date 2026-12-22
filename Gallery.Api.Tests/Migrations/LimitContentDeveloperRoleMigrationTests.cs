@@ -42,10 +42,11 @@ public class LimitContentDeveloperRoleMigrationTests(DatabaseFixture fixture) : 
         Assert.Equal(Old.Skip(1).Order(), await Cross([.. Old.Skip(1)], revert: false));
     }
 
+    /// <summary>An administrator can have limited the role before the upgrade did, and a rollback must not widen it.</summary>
     [Fact]
-    public async Task Down_restores_the_old_permissions()
+    public async Task Down_keeps_the_limited_role()
     {
-        Assert.Equal(Old.Order(), await Cross(New, revert: true));
+        Assert.Equal(New.Order(), await Cross(New, revert: true));
     }
 
     [Fact]
@@ -69,6 +70,42 @@ public class LimitContentDeveloperRoleMigrationTests(DatabaseFixture fixture) : 
         Assert.Equal(old, await CrossDescription(roleId, corrected, revert: true));
         Assert.Equal("Our own wording", await CrossDescription(roleId, "Our own wording", revert: false));
         Assert.Equal("Our own wording", await CrossDescription(roleId, "Our own wording", revert: true));
+    }
+
+    /// <summary>
+    /// The creators of existing collections and exhibits become their Managers. One who already has a membership
+    /// keeps it, and a creator who is not a user is skipped.
+    /// </summary>
+    [Fact]
+    public async Task Up_makes_the_creators_of_existing_items_their_managers()
+    {
+        var creator = TestData.User();
+        CollectionEntity Made(string name, Guid by)
+        {
+            var collection = TestData.Collection(name);
+            collection.CreatedBy = by;
+            return collection;
+        }
+        var owned = Made("Owned", creator.Id);
+        var shared = Made("Shared", creator.Id);
+        var orphan = Made("Orphan", Guid.NewGuid());
+        var exhibit = TestData.Exhibit(owned.Id);
+        exhibit.CreatedBy = creator.Id;
+
+        await Cross(revert: false, async () =>
+        {
+            await Seed(creator);
+            await Seed(owned, shared, orphan);
+            await Seed(exhibit);
+            await Seed(TestData.CollectionMembership(shared.Id, creator.Id, TestData.MembershipRoles.Observer));
+        });
+
+        var collections = await ReadBack(db => db.CollectionMemberships.AsNoTracking().ToListAsync(Ct));
+        Assert.Equal(TestData.MembershipRoles.Manager, Assert.Single(collections, x => x.CollectionId == owned.Id && x.UserId == creator.Id).RoleId);
+        Assert.Equal(TestData.MembershipRoles.Observer, Assert.Single(collections, x => x.CollectionId == shared.Id).RoleId);
+        Assert.DoesNotContain(collections, x => x.CollectionId == orphan.Id);
+        var exhibits = await ReadBack(db => db.ExhibitMemberships.AsNoTracking().ToListAsync(Ct));
+        Assert.Equal(TestData.MembershipRoles.Manager, Assert.Single(exhibits, x => x.ExhibitId == exhibit.Id && x.UserId == creator.Id).RoleId);
     }
 
     private async Task<string> CrossDescription(Guid roleId, string description, bool revert)

@@ -160,7 +160,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a UserArticle with the specified id
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the UserArticle to delete</param>
         /// <param name="ct"></param>

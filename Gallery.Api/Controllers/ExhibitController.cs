@@ -168,7 +168,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Exhibit with the attributes specified
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the CreateExhibits permission, and either the ViewCollections permission or ViewCollection on the Collection
         /// </remarks>
         /// <param name="exhibit">The data used to create the Exhibit</param>
         /// <param name="ct"></param>
@@ -192,7 +192,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Exhibit from the specified existing Exhibit
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the CreateExhibits permission, and either the ViewExhibits permission or ViewExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The ID of the Exhibit to be copied</param>
         /// <param name="ct"></param>
@@ -216,7 +216,7 @@ namespace Gallery.Api.Controllers
         /// Updates an Exhibit with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the exhibit parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The Id of the Exhibit to update</param>
         /// <param name="exhibit">The updated Exhibit values</param>
@@ -293,7 +293,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes an Exhibit with the specified id
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the Exhibit to delete</param>
         /// <param name="ct"></param>

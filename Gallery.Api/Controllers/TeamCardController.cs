@@ -147,7 +147,7 @@ namespace Gallery.Api.Controllers
         /// Updates a TeamCard with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the teamCard parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The Id of the TeamCard to update</param>
         /// <param name="teamCard">The updated TeamCard values</param>

@@ -128,7 +128,7 @@ namespace Gallery.Api.Controllers
         /// Updates a TeamArticle with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the teamArticle parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The Id of the TeamArticle to update</param>
         /// <param name="teamArticle">Ignored. A TeamArticle's Exhibit, Team and Article cannot change.</param>

@@ -139,7 +139,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Card with the attributes specified
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditCollections permission, or EditCollection on the Collection
         /// </remarks>
         /// <param name="card">The data used to create the Card</param>
         /// <param name="ct"></param>
@@ -162,7 +162,7 @@ namespace Gallery.Api.Controllers
         /// Updates a Card with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the card parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditCollections permission, or EditCollection on the Collection
         /// </remarks>
         /// <param name="id">The Id of the Card to update</param>
         /// <param name="card">The updated Card values</param>
@@ -186,7 +186,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a  Card with the specified id
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditCollections permission, or EditCollection on the Collection
         /// </remarks>
         /// <param name="id">The id of the Card to delete</param>
         /// <param name="ct"></param>

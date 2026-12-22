@@ -18,7 +18,7 @@ public static class TestData
         /// <summary><c>Administrator</c>: immutable, all permissions.</summary>
         public static readonly Guid Administrator = SystemRoleEntityDefaults.AdministratorRoleId;
 
-        /// <summary><c>Content Developer</c>: the View, Create and ManageExhibits permissions.</summary>
+        /// <summary><c>Content Developer</c>: creates collections and exhibits, and views roles and groups.</summary>
         public static readonly Guid ContentDeveloper = SystemRoleEntityDefaults.ContentDeveloperRoleId;
 
         /// <summary><c>Observer</c>: every View permission.</summary>

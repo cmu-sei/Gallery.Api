@@ -34,7 +34,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns a list of all of the Users in the system.
         /// <para />
-        /// Only accessible to a SuperUser
+        /// Requires the ViewUsers, ViewCollections, ViewExhibits, CreateCollections or CreateExhibits permission
         /// </remarks>
         /// <returns></returns>
         [HttpGet("users")]
@@ -61,7 +61,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the User with the id specified
         /// <para />
-        /// Only accessible to a SuperUser
+        /// Requires the ViewUsers permission
         /// </remarks>
         /// <param name="id">The id of the User</param>
         /// <param name="ct"></param>
@@ -87,7 +87,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns a list of all of the Users on the team.
         /// <para />
-        /// Only accessible to a SuperUser
+        /// Requires the ViewExhibits permission, or ViewTeam on the Team
         /// </remarks>
         /// <param name="teamId">The id of the Team</param>
         /// <param name="ct"></param>
@@ -110,7 +110,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new User with the attributes specified
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the ManageUsers permission
         /// </remarks>
         /// <param name="user">The data to create the User with</param>
         /// <param name="ct"></param>
@@ -133,7 +133,7 @@ namespace Gallery.Api.Controllers
         /// Updates a User with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the user parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the ManageUsers permission
         /// </remarks>
         /// <param name="id">The Id of the User to update</param>
         /// <param name="user">The updated User values</param>
@@ -156,7 +156,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a User with the specified id
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the ManageUsers permission
         /// </remarks>
         /// <param name="id">The id of the User to delete</param>
         /// <param name="ct"></param>

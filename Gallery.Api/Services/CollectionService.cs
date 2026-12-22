@@ -40,15 +40,18 @@ namespace Gallery.Api.Services
     public class CollectionService : ICollectionService
     {
         private readonly GalleryDbContext _context;
+        private readonly IGalleryAuthorizationService _authorizationService;
         private readonly IUserClaimsService _userClaimsService;
         private readonly ClaimsPrincipal _user;
 
         public CollectionService(
             GalleryDbContext context,
+            IGalleryAuthorizationService authorizationService,
             IUserClaimsService userClaimsService,
             IPrincipal user)
         {
             _context = context;
+            _authorizationService = authorizationService;
             _userClaimsService = userClaimsService;
             _user = user as ClaimsPrincipal;
         }
@@ -62,10 +65,9 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var userId = _user.GetId();
-                collections = await _context.CollectionMemberships
-                    .Where(m => m.UserId == userId)
-                    .Select(m => m.Collection)
+                var collectionIds = _authorizationService.GetCollectionPermissions().Select(x => x.CollectionId).ToList();
+                collections = await _context.Collections
+                    .Where(c => collectionIds.Contains(c.Id))
                     .ToListAsync(ct);
             }
 
