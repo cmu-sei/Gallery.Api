@@ -38,7 +38,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns a list of the specified exhibit's TeamUsers.
         /// <para />
-        /// Only accessible to an exhibit user
+        /// Requires the ViewExhibits permission, or ViewExhibit on the Exhibit
         /// </remarks>
         /// <returns></returns>
         [HttpGet("exhibits/{exhibitId}/teamusers")]
@@ -59,7 +59,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns a list of the specified team's TeamUsers.
         /// <para />
-        /// Only accessible to an exhibit user
+        /// Accessible to a member of the Team, to an observer in its Exhibit, to anyone who can edit or manage its Exhibit, and to anyone with the ViewExhibits permission
         /// </remarks>
         /// <returns></returns>
         [HttpGet("teams/{teamId}/teamusers")]

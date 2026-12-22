@@ -76,7 +76,7 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var exhibitIds = _authorizationService.GetAuthorizedExhibitIds();
+                var exhibitIds = _authorizationService.GetViewableExhibitIds();
                 exhibits = await _context.Exhibits
                     .Where(e => exhibitIds.Contains(e.Id))
                     .ToListAsync(ct);
@@ -130,7 +130,7 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var exhibitIds = _authorizationService.GetAuthorizedExhibitIds();
+                var exhibitIds = _authorizationService.GetViewableExhibitIds();
                 exhibits = await _context.Exhibits
                     .Where(e => e.CollectionId == collectionId && exhibitIds.Contains(e.Id))
                     .OrderByDescending(e => e.DateCreated)

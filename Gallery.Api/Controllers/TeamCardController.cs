@@ -123,7 +123,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new TeamCard with the attributes specified
         /// <para />
-        /// Accessible only to a SuperCard
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="teamCard">The data to create the TeamCard with</param>
         /// <param name="ct"></param>
@@ -172,7 +172,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamCard with the specified id
         /// <para />
-        /// Accessible only to a SuperCard
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the TeamCard to delete</param>
         /// <param name="ct"></param>
@@ -196,7 +196,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamCard with the specified card ID and team ID
         /// <para />
-        /// Accessible only to a SuperCard
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="cardId">ID of a card.</param>
         /// <param name="teamId">ID of a team.</param>

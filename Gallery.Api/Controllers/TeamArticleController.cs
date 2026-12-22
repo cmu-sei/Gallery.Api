@@ -81,7 +81,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the TeamArticle with the id specified
         /// <para />
-        /// Only accessible to a SuperArticle
+        /// Accessible to a member of the Team, to an observer in its Exhibit, to anyone who can edit or manage its Exhibit, and to anyone with the ViewExhibits permission
         /// </remarks>
         /// <param name="id">The id of the TeamArticle</param>
         /// <param name="ct"></param>
@@ -153,7 +153,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamArticle with the specified id
         /// <para />
-        /// Accessible only to a SuperArticle
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the TeamArticle to delete</param>
         /// <param name="ct"></param>

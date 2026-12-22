@@ -70,7 +70,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the Team with the id specified
         /// <para />
-        /// Requires the ViewExhibits permission, or ViewTeam on the Team
+        /// Accessible to a member of the Team, to an observer in its Exhibit, to anyone who can edit or manage its Exhibit, and to anyone with the ViewExhibits permission
         /// </remarks>
         /// <param name="id">The id of the Team</param>
         /// <param name="ct"></param>

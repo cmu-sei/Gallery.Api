@@ -69,6 +69,46 @@ public class ContentDeveloperRoleTests(DatabaseFixture fixture, GalleryAppFactor
         Assert.Equal(sharedExhibit.Id, Assert.Single(sharedCollectionExhibits).Id);
     }
 
+    /// <summary>An exhibit shared without its collection is reached through the collection, which itself stays closed.</summary>
+    [Fact]
+    public async Task Lists_the_collection_of_an_exhibit_they_manage()
+    {
+        var collection = TestData.Collection("Theirs");
+        var exhibit = TestData.Exhibit(collection.Id);
+        await Seed(collection);
+        await Seed(exhibit, TestData.Exhibit(collection.Id, "Not shared"));
+        var actor = await Actor().WithRole(SystemRoleEntityDefaults.ContentDeveloperRoleId).SeedAsync();
+        await Seed(TestData.ExhibitMembership(exhibit.Id, actor.Id, TestData.MembershipRoles.Manager));
+        var client = Client(actor);
+
+        var collections = await ReadAsync<List<Collection>>(await client.GetAsync("api/collections", Ct));
+        var exhibits = await ReadAsync<List<Exhibit>>(await client.GetAsync($"api/collections/{collection.Id}/exhibits", Ct));
+
+        var listed = Assert.Single(collections);
+        Assert.Equal(collection.Id, listed.Id);
+        Assert.DoesNotContain("ViewCollection", listed.CollectionPermissions);
+        Assert.Equal(exhibit.Id, Assert.Single(exhibits).Id);
+        await AssertStatus(HttpStatusCode.Forbidden, await client.GetAsync($"api/collections/{collection.Id}", Ct));
+    }
+
+    /// <summary>A place on a team shows an exhibit in the user's own lists, not in the ones the Administration area uses.</summary>
+    [Fact]
+    public async Task Does_not_list_what_they_only_take_part_in()
+    {
+        var collection = TestData.Collection();
+        var exhibit = TestData.Exhibit(collection.Id);
+        var team = TestData.Team(exhibit.Id);
+        await Seed(collection);
+        await Seed(exhibit);
+        await Seed(team);
+        var client = Client(await Actor().WithRole(SystemRoleEntityDefaults.ContentDeveloperRoleId).OnTeam(team).SeedAsync());
+
+        Assert.Empty(await ReadAsync<List<Collection>>(await client.GetAsync("api/collections", Ct)));
+        Assert.Empty(await ReadAsync<List<Exhibit>>(await client.GetAsync("api/exhibits", Ct)));
+        Assert.Single(await ReadAsync<List<Collection>>(await client.GetAsync("api/my-collections", Ct)));
+        Assert.Single(await ReadAsync<List<Exhibit>>(await client.GetAsync("api/my-exhibits", Ct)));
+    }
+
     /// <summary>The routes about one team, which otherwise need a place on it.</summary>
     [Fact]
     public async Task Opens_a_team_of_their_own_exhibit_without_being_on_it()
@@ -79,6 +119,9 @@ public class ContentDeveloperRoleTests(DatabaseFixture fixture, GalleryAppFactor
         var exhibit = await ReadAsync<Exhibit>(await client.PostAsJsonAsync("api/exhibits", new { collectionId = collection.Id }, Ct));
         var team = TestData.Team(exhibit.Id);
         await Seed(team);
+        var viewerActor = await Actor().SeedAsync();
+        await Seed(TestData.ExhibitMembership(exhibit.Id, viewerActor.Id, TestData.MembershipRoles.Observer));
+        var viewer = Client(viewerActor);
 
         foreach (var route in new[]
         {
@@ -93,6 +136,8 @@ public class ContentDeveloperRoleTests(DatabaseFixture fixture, GalleryAppFactor
         {
             await AssertStatus(HttpStatusCode.OK, await client.GetAsync(route, Ct));
             await AssertStatus(HttpStatusCode.Forbidden, await other.GetAsync(route, Ct));
+            // viewing the exhibit is not enough
+            await AssertStatus(HttpStatusCode.Forbidden, await viewer.GetAsync(route, Ct));
         }
     }
 

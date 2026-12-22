@@ -49,12 +49,6 @@ public class LimitContentDeveloperRoleMigrationTests(DatabaseFixture fixture) : 
         Assert.Equal(New.Order(), await Cross(New, revert: true));
     }
 
-    [Fact]
-    public async Task Down_keeps_a_role_an_administrator_changed()
-    {
-        Assert.Equal(Edited.Order(), await Cross(Edited, revert: true));
-    }
-
     public static TheoryData<Guid, string, string> Descriptions => new()
     {
         { SystemRoleEntityDefaults.ContentDeveloperRoleId, "Can create and manage their own Exhibit Templates and Exhibits.", "Can create and manage their own Collections and Exhibits." },

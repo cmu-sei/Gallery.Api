@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Gallery.Api.Data;
+using Gallery.Api.Data.Enumerations;
 using Gallery.Api.Data.Models;
 using Gallery.Api.Infrastructure.Authorization;
 using Gallery.Api.Infrastructure.Exceptions;
@@ -65,9 +66,14 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var collectionIds = _authorizationService.GetCollectionPermissions().Select(x => x.CollectionId).ToList();
+                // the ones the user can view, and the ones holding an exhibit they can view, so that exhibit can be found
+                var collectionIds = _authorizationService.GetCollectionPermissions()
+                    .Where(x => x.Permissions.Contains(CollectionPermission.ViewCollection))
+                    .Select(x => x.CollectionId)
+                    .ToList();
+                var exhibitIds = _authorizationService.GetViewableExhibitIds();
                 collections = await _context.Collections
-                    .Where(c => collectionIds.Contains(c.Id))
+                    .Where(c => collectionIds.Contains(c.Id) || _context.Exhibits.Any(e => e.CollectionId == c.Id && exhibitIds.Contains(e.Id)))
                     .ToListAsync(ct);
             }
 
