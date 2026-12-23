@@ -6,6 +6,5 @@ namespace Gallery.Api.Infrastructure.Options
     public class ClientOptions
     {
         public string SteamfitterApiUrl { get; set; }
-        public bool IsEmailActive { get; set; }
     }
 }
