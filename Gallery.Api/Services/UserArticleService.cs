@@ -15,9 +15,7 @@ using Gallery.Api.Data;
 using Gallery.Api.Data.Models;
 using Gallery.Api.Infrastructure.Exceptions;
 using Gallery.Api.Infrastructure.Extensions;
-using Gallery.Api.Infrastructure.Options;
 using Gallery.Api.ViewModels;
-using SAC = Steamfitter.Api.Client;
 using Gallery.Api.Infrastructure.Mappings;
 namespace Gallery.Api.Services
 {
@@ -43,8 +41,6 @@ namespace Gallery.Api.Services
         private readonly GalleryDbContext _context;
         private readonly IAuthorizationService _authorizationService;
         private readonly ClaimsPrincipal _user;
-        private readonly ClientOptions _clientOptions;
-        private readonly ISteamfitterService _steamfitterService;
         private readonly ILogger<UserArticleService> _logger;
         private readonly IXApiService _xApiService;
 
@@ -52,16 +48,12 @@ namespace Gallery.Api.Services
             GalleryDbContext context,
             IAuthorizationService authorizationService,
             IPrincipal user,
-            ClientOptions clientOptions,
-            ISteamfitterService steamfitterService,
             IXApiService xApiService,
             ILogger<UserArticleService> logger)
         {
             _context = context;
             _authorizationService = authorizationService;
             _user = user as ClaimsPrincipal;
-            _clientOptions = clientOptions;
-            _steamfitterService = steamfitterService;
             _logger = logger;
             _xApiService = xApiService;
         }
@@ -222,32 +214,6 @@ namespace Gallery.Api.Services
             var toTeams = exhibitTeamList.Where(t => toTeamIds.Contains(t.Id)).ToList();
             var toUserIds = toTeams.SelectMany(t => t.TeamUsers).Select(tu => tu.UserId).Distinct().ToList();
 
-            // check everything the email needs before anything is saved or sent
-            var sendEmail = _clientOptions.IsEmailActive && toUserIds.Count > 0;
-            string emailFrom = null, emailCc = null, emailTo = null;
-            Guid? scenarioId = null;
-            if (sendEmail)
-            {
-                emailFrom = fromTeam == null ? "" : GetUserEmail(fromUserId, fromTeam);
-                if (emailFrom == "")
-                {
-                    throw new ArgumentException("You nor your team have a valid email address in Gallery.");
-                }
-                emailCc = GetTeamEmail(fromTeam);
-                emailTo = string.Join(",", toTeams.Select(GetTeamEmail).Where(e => !string.IsNullOrEmpty(e)));
-                if (emailTo == "")
-                {
-                    var toTeamNames = string.Join(",", toTeams.Select(t => t.ShortName));
-                    throw new ArgumentException($"The selected teams ({toTeamNames}) have no valid email addresses in Gallery.");
-                }
-                scenarioId = await _context.Exhibits
-                    .Where(e => e.Id == exhibitId)
-                    .Select(e => e.ScenarioId)
-                    .SingleOrDefaultAsync(ct);
-                if (scenarioId == null)
-                    throw new ArgumentException("To share an article, the exhibit " + exhibitId + " must have a Steamfitter Scenario ID defined.");
-            }
-
             // Log xAPI shared statement with all target teams
             var article = await _context.Articles.Where(a => a.Id == userArticleEntity.ArticleId).FirstAsync(ct);
             var verb = new Uri("https://w3id.org/xapi/dod-isd/verbs/shared");
@@ -277,10 +243,6 @@ namespace Gallery.Api.Services
                     }
                     await _context.SaveChangesAsync(ct);
                 }
-
-                // send the message to the user via email from Steamfitter
-                if (sendEmail)
-                    await SendEmail(emailFrom, emailTo, emailCc, shareDetails.Subject, shareDetails.Message, scenarioId.Value, ct);
             } else {
                 _logger.LogError("There are no users on the selected teams to receive a shared article.  " + String.Join(",", toTeamIds));
             }
@@ -466,96 +428,6 @@ namespace Gallery.Api.Services
             await _context.SaveChangesAsync(ct);
 
             return true;
-        }
-
-        private string GetUserEmail(Guid userId, TeamEntity team)
-        {
-            var userEmail = "";
-            var user = team.TeamUsers.SingleOrDefault(tu => tu.UserId == userId).User;
-            if (user.Email != null && user.Email.Contains("@"))
-            {
-                userEmail = user.Email;
-            }
-            else if (team.Email != null && team.Email.Contains("@"))
-            {
-                userEmail = team.Email;
-            }
-            return userEmail;
-        }
-
-        private string GetTeamEmail(TeamEntity team)
-        {
-            var teamEmail = "";
-            if (team.Email != null && team.Email.Contains("@"))
-            {
-                teamEmail = team.Email;
-            }
-            else
-            {
-                teamEmail = string.Join(",", (team.TeamUsers
-                    .Where(tu => tu.User.Email.Contains("@"))
-                    .Select(tu => tu.User.Email)
-                    .ToList()));
-            }
-            return teamEmail;
-        }
-
-        private async Task<string> SendEmail(
-            string emailFrom,
-            string emailTo,
-            string emailCc,
-            string subject,
-            string message,
-            Guid scenarioId,
-            CancellationToken ct)
-        {
-            var task = new SAC.TaskCreate()
-            {
-                Repeatable = false,
-                UserExecutable = true,
-                Score = 0,
-                TriggerCondition = SAC.TaskTrigger.Manual,
-                TriggerTaskId = null,
-                IterationTermination = SAC.TaskIterationTermination.IterationCount,
-                Iterations = 1,
-                IntervalSeconds = 0,
-                DelaySeconds = 0,
-                Executable = true,
-                ExpirationSeconds = 0,
-                ActionParameters = new Dictionary<string, string>()
-                {
-                    {"EmailFrom", emailFrom},
-                    {"EmailTo", emailTo},
-                    {"EmailCC", emailCc},
-                    {"Subject", subject},
-                    {"Message", message},
-                    {"Account", "stackstorm"},
-                    {"Mime", "html"}
-                },
-                ApiUrl = "email",
-                VmList = null,
-                VmMask = "",
-                Action = SAC.TaskAction.Send_email,
-                ScenarioId = scenarioId,
-                ScenarioTemplateId = null,
-                Description = "Send email regarding shared Gallery Article",
-                Name = "Send Email from Gallery User " + _user.FindFirst("name")?.Value,
-                ExpectedOutput = "True"
-            };
-            try
-            {
-                // create and execute the send email task in steamfitter
-                var results = await _steamfitterService.CreateAndExecuteTaskAsnyc(task, ct);
-            }
-            catch (System.Exception ex)
-            {
-                if (!ex.Message.Contains("Status: 200"))
-                {
-                    throw new Exception("Error sending email via Steamfitter API, which returned the following error:  " + ex.Message);
-                }
-            }
-
-            return "ok";
         }
 
         private async Task<UnreadArticles> GetUnreadArticlesAsync(Guid exhibitId, Guid userId, CancellationToken ct)
