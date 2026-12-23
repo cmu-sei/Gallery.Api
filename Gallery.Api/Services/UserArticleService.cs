@@ -202,7 +202,6 @@ namespace Gallery.Api.Services
             var exhibitTeamList = await _context.Teams
                 .Where(t => t.ExhibitId == exhibitId)
                 .Include(t => t.TeamUsers)
-                .ThenInclude(tu => tu.User)
                 .AsSingleQuery()
                 .AsNoTracking()
                 .ToListAsync(ct);
