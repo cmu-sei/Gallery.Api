@@ -35,7 +35,8 @@ public interface IGalleryAuthorizationService
 
     /// <summary>
     /// A team-scoped check. A caller holding any of <paramref name="requiredSystemPermissions"/> passes for every
-    /// team, so an Administrator is not refused a team they are not on.
+    /// team, so an Administrator is not refused a team they are not on. For <see cref="TeamPermission.ViewTeam"/>,
+    /// so does one who can edit or manage the team's exhibit.
     /// </summary>
     Task<bool> AuthorizeAsync<T>(
         Guid? resourceId,
@@ -43,7 +44,8 @@ public interface IGalleryAuthorizationService
         TeamPermission[] requiredTeamPermissions,
         CancellationToken cancellationToken) where T : IAuthorizationType;
 
-    IEnumerable<Guid> GetAuthorizedExhibitIds();
+    /// <summary>The exhibits a membership, the caller's own or a group's, lets the caller view.</summary>
+    IEnumerable<Guid> GetViewableExhibitIds();
     IEnumerable<SystemPermission> GetSystemPermissions();
     IEnumerable<ExhibitPermissionClaim> GetExhibitPermissions(Guid? exhibitId = null);
     IEnumerable<CollectionPermissionClaim> GetCollectionPermissions(Guid? collectionId = null);
@@ -128,16 +130,27 @@ public class AuthorizationService(
             var teamPermissionResult = await authService.AuthorizeAsync(claimsPrincipal, null, teamPermissionRequirement);
 
             succeeded = teamPermissionResult.Succeeded;
+
+            // whoever edits or manages the exhibit sets up its teams, so they can open each one
+            if (!succeeded && requiredTeamPermissions.Contains(TeamPermission.ViewTeam))
+            {
+                var exhibitId = await dbContext.Teams
+                    .Where(x => x.Id == resourceId.Value)
+                    .Select(x => x.ExhibitId)
+                    .SingleOrDefaultAsync(cancellationToken);
+                succeeded = exhibitId.HasValue &&
+                    await AuthorizeAsync<Exhibit>(exhibitId, [], [ExhibitPermission.EditExhibit, ExhibitPermission.ManageExhibit], cancellationToken);
+            }
         }
 
         return succeeded;
     }
 
-    public IEnumerable<Guid> GetAuthorizedExhibitIds()
+    public IEnumerable<Guid> GetViewableExhibitIds()
     {
-        return identityResolver.GetClaimsPrincipal().Claims
-            .Where(x => x.Type == AuthorizationConstants.ExhibitPermissionClaimType)
-            .Select(x => ExhibitPermissionClaim.FromString(x.Value).ExhibitId)
+        return GetExhibitPermissions()
+            .Where(x => x.Permissions.Contains(ExhibitPermission.ViewExhibit))
+            .Select(x => x.ExhibitId)
             .ToList();
     }
 

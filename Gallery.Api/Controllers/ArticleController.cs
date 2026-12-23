@@ -132,7 +132,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Article with the attributes specified
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditExhibits permission or EditExhibit on the Exhibit for an Exhibit's Article, or being on a Team that can post on its Card, and the EditCollections permission or EditCollection on the Collection for any other
         /// </remarks>
         /// <param name="article">The data used to create the Article</param>
         /// <param name="ct"></param>
@@ -166,7 +166,7 @@ namespace Gallery.Api.Controllers
         /// Updates a Article with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the article parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditExhibits permission or EditExhibit on the Exhibit for an Exhibit's Article, or being on a Team that can post on its Card, and the EditCollections permission or EditCollection on the Collection for any other
         /// </remarks>
         /// <param name="id">The Id of the Article to update</param>
         /// <param name="article">The updated Article values</param>
@@ -205,7 +205,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes an Article with the specified id
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditExhibits permission or EditExhibit on the Exhibit for an Exhibit's Article, or being on a Team that can post on its Card, and the EditCollections permission or EditCollection on the Collection for any other
         /// </remarks>
         /// <param name="id">The id of the Article to delete</param>
         /// <param name="ct"></param>

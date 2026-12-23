@@ -13,8 +13,8 @@ namespace Gallery.Api.Tests.Controllers;
 /// every statement is skipped and the routes answer 200 once the entities they name exist.
 /// </summary>
 /// <remarks>
-/// The viewed and previewed routes apply the rule for reading an exhibit, and the observed routes the rule
-/// for reading a team. Both are checked whether or not a record store is configured.
+/// The viewed and previewed routes apply the rule for reading an exhibit, and the observed routes need a
+/// place on the team, an observer's place in the exhibit, or ViewExhibits. Both are checked whether or not a record store is configured.
 /// </remarks>
 public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory factory) : ApiTestBase(fixture, factory)
 {
@@ -208,6 +208,19 @@ public class XApiControllerTests(DatabaseFixture fixture, GalleryAppFactory fact
         var actor = await Actor().OnNewTeam(exhibit.Id, observer).SeedAsync();
 
         await AssertStatus(expected, await Client(actor).GetAsync($"api/xapi/observed/exhibit/{exhibit.Id}/team/{team.Id}/wall", Ct));
+    }
+
+    /// <summary>Whoever edits or manages the exhibit can open its teams, but records no activity in one they are not on.</summary>
+    [Theory]
+    [InlineData("wall")]
+    [InlineData("archive")]
+    public async Task Observed_routes_are_forbidden_for_an_exhibit_manager_on_no_team(string page)
+    {
+        var (exhibit, team, _, _) = await SeedExhibit();
+        var client = Client(await Actor().OnExhibit(exhibit, Enum.GetValues<ExhibitPermission>()).SeedAsync());
+
+        await AssertStatus(HttpStatusCode.OK, await client.GetAsync($"api/teams/{team.Id}", Ct));
+        await AssertProblem(HttpStatusCode.Forbidden, await client.GetAsync($"api/xapi/observed/exhibit/{exhibit.Id}/team/{team.Id}/{page}", Ct));
     }
 
     [Fact]

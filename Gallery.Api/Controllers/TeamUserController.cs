@@ -38,7 +38,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns a list of the specified exhibit's TeamUsers.
         /// <para />
-        /// Only accessible to an exhibit user
+        /// Requires the ViewExhibits permission, or ViewExhibit on the Exhibit
         /// </remarks>
         /// <returns></returns>
         [HttpGet("exhibits/{exhibitId}/teamusers")]
@@ -59,7 +59,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns a list of the specified team's TeamUsers.
         /// <para />
-        /// Only accessible to an exhibit user
+        /// Accessible to a member of the Team, to a member of another Team in its Exhibit who is marked as an observer, to anyone with EditExhibit or ManageExhibit on its Exhibit, and to anyone with the ViewExhibits permission. The Observer Role on the Exhibit is not enough.
         /// </remarks>
         /// <returns></returns>
         [HttpGet("teams/{teamId}/teamusers")]
@@ -101,7 +101,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new TeamUser with the attributes specified
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="teamUser">The data to create the TeamUser with</param>
         /// <param name="ct"></param>
@@ -168,7 +168,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamUser with the specified id
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the TeamUser to delete</param>
         /// <param name="ct"></param>
@@ -192,7 +192,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamUser with the specified user ID and team ID
         /// <para />
-        /// Accessible only to a SuperUser
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="userId">ID of a user.</param>
         /// <param name="teamId">ID of a team.</param>

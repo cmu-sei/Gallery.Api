@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Gallery.Api.Data;
+using Gallery.Api.Data.Enumerations;
 using Gallery.Api.Data.Models;
 using Gallery.Api.Infrastructure.Authorization;
 using Gallery.Api.Infrastructure.Exceptions;
@@ -40,15 +41,18 @@ namespace Gallery.Api.Services
     public class CollectionService : ICollectionService
     {
         private readonly GalleryDbContext _context;
+        private readonly IGalleryAuthorizationService _authorizationService;
         private readonly IUserClaimsService _userClaimsService;
         private readonly ClaimsPrincipal _user;
 
         public CollectionService(
             GalleryDbContext context,
+            IGalleryAuthorizationService authorizationService,
             IUserClaimsService userClaimsService,
             IPrincipal user)
         {
             _context = context;
+            _authorizationService = authorizationService;
             _userClaimsService = userClaimsService;
             _user = user as ClaimsPrincipal;
         }
@@ -62,10 +66,16 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var userId = _user.GetId();
-                collections = await _context.CollectionMemberships
-                    .Where(m => m.UserId == userId)
-                    .Select(m => m.Collection)
+                // the ones the user can view, and the ones holding an exhibit they can view, so that exhibit can be found
+                var canViewAllExhibits = _authorizationService.GetSystemPermissions().Contains(SystemPermission.ViewExhibits);
+                var collectionIds = _authorizationService.GetCollectionPermissions()
+                    .Where(x => x.Permissions.Contains(CollectionPermission.ViewCollection))
+                    .Select(x => x.CollectionId)
+                    .ToList();
+                var exhibitIds = _authorizationService.GetViewableExhibitIds();
+                collections = await _context.Collections
+                    .Where(c => collectionIds.Contains(c.Id) || _context.Exhibits.Any(e => e.CollectionId == c.Id && (canViewAllExhibits || exhibitIds.Contains(e.Id))))
+                    .Select(c => collectionIds.Contains(c.Id) ? c : new CollectionEntity { Id = c.Id, Name = c.Name })
                     .ToListAsync(ct);
             }
 

@@ -12,7 +12,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+using Gallery.Api.Infrastructure.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Gallery.Api.Data;
 using Gallery.Api.Data.Models;
@@ -45,7 +45,7 @@ namespace Gallery.Api.Services
     public class ExhibitService : IExhibitService
     {
         private readonly GalleryDbContext _context;
-        private readonly IAuthorizationService _authorizationService;
+        private readonly IGalleryAuthorizationService _authorizationService;
         private readonly ClaimsPrincipal _user;
         private readonly IUserArticleService _userArticleService;
         private readonly IUserClaimsService _userClaimsService;
@@ -53,7 +53,7 @@ namespace Gallery.Api.Services
 
         public ExhibitService(
             GalleryDbContext context,
-            IAuthorizationService authorizationService,
+            IGalleryAuthorizationService authorizationService,
             IPrincipal user,
             IUserArticleService userArticleService,
             IUserClaimsService userClaimsService,
@@ -76,11 +76,10 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var userId = _user.GetId();
-                exhibits = await _context.ExhibitMemberships
-                    .Where(m => m.UserId == userId)
-                    .Select(m => m.Exhibit)
-                    .ToListAsync();
+                var exhibitIds = _authorizationService.GetViewableExhibitIds();
+                exhibits = await _context.Exhibits
+                    .Where(e => exhibitIds.Contains(e.Id))
+                    .ToListAsync(ct);
             }
 
             return exhibits.Select(x => x.ToExhibit()).ToList();
@@ -131,12 +130,11 @@ namespace Gallery.Api.Services
             }
             else
             {
-                var userId = _user.GetId();
-                exhibits = await _context.ExhibitMemberships
-                    .Where(m => m.Exhibit.CollectionId == collectionId && m.UserId == userId)
-                    .Select(m => m.Exhibit)
+                var exhibitIds = _authorizationService.GetViewableExhibitIds();
+                exhibits = await _context.Exhibits
+                    .Where(e => e.CollectionId == collectionId && exhibitIds.Contains(e.Id))
                     .OrderByDescending(e => e.DateCreated)
-                    .ToListAsync();
+                    .ToListAsync(ct);
             }
 
             return exhibits.Select(x => x.ToExhibit()).ToList();
@@ -405,6 +403,15 @@ namespace Gallery.Api.Services
                 RoleId = ExhibitRoleDefaults.ExhibitCreatorRoleId
             };
             await _context.ExhibitMemberships.AddAsync(createOwnerMembership, ct);
+            if (newCollection != null)
+            {
+                await _context.CollectionMemberships.AddAsync(new CollectionMembershipEntity
+                {
+                    UserId = currentUserId,
+                    CollectionId = collectionId,
+                    RoleId = CollectionRoleEntityDefaults.CollectionCreatorRoleId
+                }, ct);
+            }
             await _context.SaveChangesAsync(ct);
             await _userClaimsService.RefreshClaims(currentUserId);
 

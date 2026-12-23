@@ -33,7 +33,8 @@ namespace Gallery.Api.Controllers
         /// Gets Collections
         /// </summary>
         /// <remarks>
-        /// Returns a list of Collections.
+        /// Returns every Collection to a caller with the ViewCollections permission. Anyone else gets the ones they
+        /// can view, and only the id and name of the others that hold an Exhibit they can view.
         /// </remarks>
         /// <param name="ct"></param>
         /// <returns></returns>
@@ -101,7 +102,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Collection with the attributes specified
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the CreateCollections permission
         /// </remarks>
         /// <param name="collection">The data used to create the Collection</param>
         /// <param name="ct"></param>
@@ -123,7 +124,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new Collection from the specified existing Collection
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the CreateCollections permission, and either the ViewCollections permission or ViewCollection on the Collection
         /// </remarks>
         /// <param name="id">The ID of the Collection to be copied</param>
         /// <param name="ct"></param>
@@ -147,7 +148,7 @@ namespace Gallery.Api.Controllers
         /// Updates a Collection with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the collection parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the EditCollections permission, or EditCollection on the Collection
         /// </remarks>
         /// <param name="id">The Id of the Collection to update</param>
         /// <param name="collection">The updated Collection values</param>
@@ -171,7 +172,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a  Collection with the specified id
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the ManageCollections permission, or ManageCollection on the Collection
         /// </remarks>
         /// <param name="id">The id of the Collection to delete</param>
         /// <param name="ct"></param>

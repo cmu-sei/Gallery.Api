@@ -55,15 +55,14 @@ public class SystemRoleEntityConfiguration : IEntityTypeConfiguration<SystemRole
                 AllPermissions = false,
                 Immutable = false,
                 Permissions = [
-                    SystemPermission.ViewCollections,
-                    SystemPermission.ViewExhibits,
-                    SystemPermission.ViewRoles,
-                    SystemPermission.ViewGroups,
+                    // a system permission covers every item, so only Create: the creator's own membership
+                    // gives the rest. Roles and groups are listed when adding members.
                     SystemPermission.CreateCollections,
                     SystemPermission.CreateExhibits,
-                    SystemPermission.ManageExhibits
+                    SystemPermission.ViewRoles,
+                    SystemPermission.ViewGroups
                 ],
-                Description = "Can create and manage their own Exhibit Templates and Exhibits."
+                Description = "Can create and manage their own Collections and Exhibits."
             },
             new SystemRoleEntity
             {
@@ -74,7 +73,7 @@ public class SystemRoleEntityConfiguration : IEntityTypeConfiguration<SystemRole
                 Permissions = Enum.GetValues<SystemPermission>()
                     .Where(x => x.ToString().StartsWith("View"))
                     .ToList(),
-                Description = "Can View all Exhibit Templates and Exhibits, but cannot make any changes."
+                Description = "Can view all Collections and Exhibits, but cannot make any changes."
             }
         );
     }

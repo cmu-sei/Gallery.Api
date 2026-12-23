@@ -81,7 +81,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the TeamArticle with the id specified
         /// <para />
-        /// Only accessible to a SuperArticle
+        /// Accessible to a member of the Team, to a member of another Team in its Exhibit who is marked as an observer, to anyone with EditExhibit or ManageExhibit on its Exhibit, and to anyone with the ViewExhibits permission. The Observer Role on the Exhibit is not enough.
         /// </remarks>
         /// <param name="id">The id of the TeamArticle</param>
         /// <param name="ct"></param>
@@ -128,7 +128,7 @@ namespace Gallery.Api.Controllers
         /// Updates a TeamArticle with the attributes specified.
         /// The ID from the route MUST MATCH the ID contained in the teamArticle parameter
         /// <para />
-        /// Accessible only to a ContentDeveloper or an Administrator
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The Id of the TeamArticle to update</param>
         /// <param name="teamArticle">Ignored. A TeamArticle's Exhibit, Team and Article cannot change.</param>
@@ -153,7 +153,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a TeamArticle with the specified id
         /// <para />
-        /// Accessible only to a SuperArticle
+        /// Requires the ManageExhibits permission, or ManageExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the TeamArticle to delete</param>
         /// <param name="ct"></param>

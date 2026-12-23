@@ -20,7 +20,7 @@ Access is governed by roles and permissions. See [Gallery.Api/docs/Permissions.m
 
 System Roles grant system permissions across Gallery. The default System Roles are:
     * Administrator: all permissions
-    * Content Developer: CreateCollections, CreateExhibits, ManageExhibits, ViewCollections, ViewExhibits, ViewRoles and ViewGroups
+    * Content Developer: create Collections and Exhibits, and manage the ones they created
     * Observer: every View permission
 
 Collection and Exhibit memberships grant permissions on one Collection or Exhibit through a Collection or Exhibit Role (Manager, Member or Observer by default).

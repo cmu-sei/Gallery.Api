@@ -53,7 +53,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Returns the ExhibitTeam with the id specified
         /// <para />
-        /// Only accessible to a SuperTeam
+        /// Accessible to a member of the Team, to a member of another Team in its Exhibit who is marked as an observer, to anyone with EditExhibit or ManageExhibit on its Exhibit, and to anyone with the ViewExhibits permission. The Observer Role on the Exhibit is not enough.
         /// </remarks>
         /// <param name="id">The id of the ExhibitTeam</param>
         /// <param name="ct"></param>
@@ -98,7 +98,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Creates a new ExhibitTeam with the attributes specified
         /// <para />
-        /// Accessible only to a SuperTeam
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="exhibitTeam">The data to create the ExhibitTeam with</param>
         /// <param name="ct"></param>
@@ -120,7 +120,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a ExhibitTeam with the specified id
         /// <para />
-        /// Accessible only to a SuperTeam
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="id">The id of the ExhibitTeam to delete</param>
         /// <param name="ct"></param>
@@ -143,7 +143,7 @@ namespace Gallery.Api.Controllers
         /// <remarks>
         /// Deletes a ExhibitTeam with the specified team ID and exhibit ID
         /// <para />
-        /// Accessible only to a SuperTeam
+        /// Requires the EditExhibits permission, or EditExhibit on the Exhibit
         /// </remarks>
         /// <param name="teamId">ID of a team.</param>
         /// <param name="exhibitId">ID of a exhibit.</param>

@@ -19,8 +19,10 @@ Permissions can be applied to Users by grouping them into Roles. There are two t
 - System Roles - Each User can have a System Role applied to them that gives global Permissions across all of Gallery. The three default System Roles are:
 
   - Administrator - Has all Permissions within the system.
-  - Content Developer - Has the `CreateCollections`, `CreateExhibits` and `ManageExhibits` Permissions. Users in this Role can create and manage their own Collections and Exhibits, but not affect any global settings or other User's Collections and Exhibits.
-  - Observer - Has the `ViewCollections` and `ViewExhibits` Permissions.  Users in this role can view all Collections and Exhibits, but cannot make any changes.
+  - Content Developer - Has the `CreateCollections`, `CreateExhibits`, `ViewRoles`, and `ViewGroups` Permissions. The User who creates a Collection or Exhibit is given a Role on it with every Permission, so Users in this Role can create Collections and Exhibits and manage their own, but not other Users' unless they are added as members. They can't change global settings.
+  - Observer - Has every View Permission, such as `ViewCollections` and `ViewExhibits`. Users in this role can view all Collections and Exhibits, but cannot make any changes.
+
+  These are the seeded defaults. Users with the `ManageRoles` Permission can change the Permissions of the Content Developer and Observer Roles.
 
   Custom System Roles can be created by Users with the `ManageRoles` Permission that include whatever Permissions are desired for that Role. This can be done in the Roles section of the Administration area.
 
@@ -63,7 +65,20 @@ If you are using Keycloak as your Identity Provider, Roles should work by defaul
 
 # Migration
 
-When moving from a version prior to 1.8.0, the database will be migrated from the old Permissions system to the new one. The end result should be no change in access to any existing Users.
+## Upgrading from 1.13.1 or earlier
+
+The upgrade limits the `Content Developer` Role to the User's own Collections and Exhibits:
+
+- The Role loses `ViewCollections`, `ViewExhibits` and `ManageExhibits`. If its Permissions were changed on the Roles page, the Role is left as it is.
+- The User who created an existing Collection or Exhibit is given the Manager Role on it, unless they already have a membership of their own. This also adds back a creator whose membership was removed.
+- A creator of an Exhibit in someone else's Collection keeps the Exhibit, but has to be given a Role on the Collection to choose from its Articles.
+- Reverting the upgrade doesn't give the Role its old Permissions back.
+
+To keep the old access, add the Permissions back to the Role on the Roles page of the Administration area, or give the Users a custom Role.
+
+## Upgrading from a version prior to 1.8.0
+
+When moving from a version prior to 1.8.0, the database will be migrated from the old Permissions system to the new one. The end result should be no change in access to any existing Users, except that the changes in the section above also apply.
 
 - Any existing Users with the old `SystemAdmin` Permission will be migrated to the new `Administrator` Role
 - Any existing Users with the old `ContentDeveloper` Permissions will be migrated to the new `Content Developer` Role
